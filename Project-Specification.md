@@ -1886,28 +1886,6 @@ class PromptOptimizer {
 }
 ```
 
-## Cost-Benefit Analysis
-
-### Benefits
-- **Time Savings**: 80% reduction in configuration time
-- **Error Reduction**: Catch common issues before execution
-- **Best Practices**: Automatically applies ETL best practices
-- **Documentation**: AI provides reasoning for each decision
-- **Learning**: System improves over time
-
-### Costs
-- **API Costs**: ~$0.01-0.10 per configuration
-- **Validation Time**: Additional testing required
-- **Human Review**: Still needs expert validation
-- **Edge Cases**: May miss complex business logic
-
-### ROI Calculation
-```
-Traditional Setup: 8 hours @ $100/hour = $800
-AI-Assisted Setup: 1 hour human + $10 API = $110
-Savings per migration: $690 (86% reduction)
-```
-
 ## Implementation Roadmap
 
 ### Phase 1: Basic Integration (Week 1-2)
