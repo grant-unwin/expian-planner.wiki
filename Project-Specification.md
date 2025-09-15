@@ -4,6 +4,9 @@
 
 A modular, extensible ETL system built in Node.js/TypeScript that transforms data from spreadsheets (XLSX/CSV) into a structured booking system database. The system uses JSON-based configuration files to define transformation chains, supports visual representation of data flows, and includes comprehensive validation and error handling.
 
+<img width="874" height="669" alt="image" src="https://github.com/user-attachments/assets/f8b04c07-4f64-46f4-b30f-03577d02cba4" />
+
+
 ---
 
 # Part 1: ETL Hierarchy Guide
