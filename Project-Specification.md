@@ -1958,6 +1958,8 @@ class AISecurityManager {
 
 # Part 14: Execution Results and Error Reporting
 
+<img width="865" height="574" alt="image" src="https://github.com/user-attachments/assets/12c8d6ea-14f7-4274-a44b-4404d2c8329d" />
+
 ## JSON Output Examples
 
 ### Successful Execution Output
