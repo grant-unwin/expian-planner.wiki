@@ -1,21 +1,209 @@
-# ETL System Project Specification
+# Complete ETL System Specification
 
 ## Executive Summary
 
 A modular, extensible ETL system built in Node.js/TypeScript that transforms data from spreadsheets (XLSX/CSV) into a structured booking system database. The system uses JSON-based configuration files to define transformation chains, supports visual representation of data flows, and includes comprehensive validation and error handling.
 
-## System Hierarchy
+---
+
+# Part 1: ETL Hierarchy Guide
+
+## System Hierarchy Overview
+
+The ETL system follows a three-level hierarchy that organizes data transformation work into manageable, sequential components:
 
 ```
-Project (Complete ETL Migration)
-  └── Stage (Execution Phase - e.g., "Import Customers")
-      └── Chain (Field Mapping Pipeline)
-          └── Mappers (Transformation Steps)
+📁 Project (Complete ETL Migration)
+  └── 📂 Stage (Execution Phase)
+      └── ⛓️ Chain (Field Mapping Pipeline)
+          └── 🔧 Mappers (Transformation Steps)
 ```
 
-## Core Architecture
+## Hierarchy Definitions
 
-### Core Interfaces
+### 🎯 Project
+**The complete ETL migration initiative**
+- Contains all configuration for an entire data migration
+- Defines all data sources and destinations
+- Orchestrates multiple stages in sequence
+- Manages dependencies between stages
+- Single point of execution for the entire migration
+
+### 📊 Stage
+**A logical grouping of related data transformations**
+- Represents a phase of the migration (e.g., "Import Customers")
+- Contains multiple chains that run together
+- Can depend on other stages (executed sequentially)
+- All chains within a stage process in parallel
+- Provides transaction boundaries for rollback
+
+### ⚡ Chain
+**A single field-to-field transformation pipeline**
+- Maps one source field to one destination field
+- Contains a sequence of mappers
+- Represents the data flow for a specific attribute
+- Executes transformations in order
+- Smallest unit of validation and testing
+
+### 🔄 Mapper
+**An individual transformation step**
+- Performs a specific operation (validate, transform, convert)
+- Can have multiple inputs and outputs
+- Configurable for different behaviors
+- Reusable across different chains
+
+## Real-World Example: Concert Booking System Migration
+
+### Complete Migration Flow
+
+```mermaid
+graph TB
+    subgraph "PROJECT: Concert Booking Migration v2.0"
+        subgraph "STAGE 1: Venue Import"
+            V1[Chain: Venue Names]
+            V2[Chain: Venue Addresses]
+            V3[Chain: Venue Capacity]
+            V4[Chain: Venue Contact Info]
+        end
+        
+        subgraph "STAGE 2: Artist Import"
+            A1[Chain: Artist Names]
+            A2[Chain: Artist Genres]
+            A3[Chain: Artist Fees]
+            A4[Chain: Artist Contacts]
+        end
+        
+        subgraph "STAGE 3: Customer Import"
+            C1[Chain: Customer Names]
+            C2[Chain: Customer Emails]
+            C3[Chain: Customer Phones]
+            C4[Chain: Customer Addresses]
+            C5[Chain: Customer Preferences]
+        end
+        
+        subgraph "STAGE 4: Event Import"
+            E1[Chain: Event Details]
+            E2[Chain: Event Dates]
+            E3[Chain: Venue Links]
+            E4[Chain: Artist Links]
+            E5[Chain: Pricing Tiers]
+        end
+        
+        subgraph "STAGE 5: Order Import"
+            O1[Chain: Order Headers]
+            O2[Chain: Customer Links]
+            O3[Chain: Order Items]
+            O4[Chain: Payment Info]
+        end
+        
+        subgraph "STAGE 6: Ticket Import"
+            T1[Chain: Ticket Generation]
+            T2[Chain: Seat Assignment]
+            T3[Chain: QR Codes]
+        end
+    end
+    
+    Stage1 --> Stage2
+    Stage2 --> Stage3
+    Stage3 --> Stage4
+    Stage4 --> Stage5
+    Stage5 --> Stage6
+```
+
+### Stage Dependencies and Execution Order
+
+```mermaid
+graph TD
+    subgraph "Execution Timeline"
+        Start([Start Migration])
+        
+        Stage1[Stage 1: Venues<br/>No Dependencies<br/>✅ Can run immediately]
+        Stage2[Stage 2: Artists<br/>No Dependencies<br/>✅ Can run immediately]
+        Stage3[Stage 3: Customers<br/>No Dependencies<br/>✅ Can run immediately]
+        
+        Stage4[Stage 4: Events<br/>Depends on: Venues, Artists<br/>⏸️ Waits for Stage 1 & 2]
+        
+        Stage5[Stage 5: Orders<br/>Depends on: Customers, Events<br/>⏸️ Waits for Stage 3 & 4]
+        
+        Stage6[Stage 6: Tickets<br/>Depends on: Orders<br/>⏸️ Waits for Stage 5]
+        
+        End([Migration Complete])
+        
+        Start --> Stage1
+        Start --> Stage2
+        Start --> Stage3
+        
+        Stage1 --> Stage4
+        Stage2 --> Stage4
+        Stage3 --> Stage5
+        Stage4 --> Stage5
+        
+        Stage5 --> Stage6
+        Stage6 --> End
+    end
+```
+
+### Detailed Chain Example: Customer Email Processing
+
+```mermaid
+graph LR
+    subgraph "Source Data"
+        S[customers.csv<br/>EMAIL_ADDRESS]
+    end
+    
+    subgraph "Chain: Customer Email Processing"
+        subgraph "Mapper 1"
+            M1[Trim Whitespace]
+        end
+        
+        subgraph "Mapper 2"
+            M2[Lowercase]
+        end
+        
+        subgraph "Mapper 3"
+            M3[Email Validator]
+        end
+        
+        subgraph "Mapper 4"
+            M4[Duplicate Checker]
+        end
+    end
+    
+    subgraph "Destination"
+        D[customers.email]
+    end
+    
+    S --> M1
+    M1 --> M2
+    M2 --> M3
+    M3 --> M4
+    M4 --> D
+```
+
+### ETL ID Resolution Across Stages
+
+```mermaid
+graph TD
+    subgraph "Stage 3: Customers"
+        C1[Import Customer<br/>Source ID: 'CUST_001'<br/>Generated ID: 12345<br/>ETL_ID: 'CUST_001']
+    end
+    
+    subgraph "Stage 5: Orders"
+        O1[Import Order<br/>Customer Ref: 'CUST_001']
+        O2[ETL ID Lookup Mapper<br/>Find customer where ETL_ID = 'CUST_001']
+        O3[Order Record<br/>customer_id: 12345]
+    end
+    
+    C1 -.->|Stored in customers table| O2
+    O1 --> O2
+    O2 --> O3
+```
+
+---
+
+# Part 2: System Architecture
+
+## Core Interfaces
 
 ```typescript
 interface IDataSource {
@@ -64,6 +252,14 @@ interface IETLProject {
   sources: IDataSource[];
   destinations: IDestination[];
   execute(mode: ExecutionMode): Promise<ProjectResult>;
+}
+
+// Special interface for Aggregator Mapper
+interface IAggregatorMapper extends IMapper {
+  aggregationType: 'max' | 'min' | 'count' | 'sum' | 'avg' | 'first' | 'last' | 'filter' | 'unique';
+  scope: 'full_dataset' | 'conditional' | 'grouped';
+  condition?: AggregatorCondition;
+  groupBy?: string;
 }
 ```
 
@@ -170,23 +366,29 @@ interface IETLProject {
             "destinationField": "email_address"
           },
           {
-            "id": "customer_phone_chain",
-            "name": "Process Phone Numbers",
+            "id": "customer_id_generator",
+            "name": "Generate Customer IDs",
             "sourceId": "customers_xlsx",
             "destinationId": "customers_table",
-            "sourceField": "phone",
             "mappers": [
               {
-                "type": "phoneNormalizer",
+                "type": "aggregator",
                 "config": {
-                  "defaultCountryCode": "+44"
+                  "aggregationType": "max",
+                  "scope": "full_dataset",
+                  "targetTable": "customers_table",
+                  "targetField": "id",
+                  "outputField": "maxId"
                 }
               },
               {
-                "type": "phoneValidator"
+                "type": "sequenceGenerator",
+                "config": {
+                  "startFrom": "${maxId} + 1"
+                }
               }
             ],
-            "destinationField": "phone_number"
+            "destinationField": "id"
           }
         ]
       },
@@ -215,24 +417,32 @@ interface IETLProject {
             "destinationField": "customer_id"
           },
           {
-            "id": "order_amount_chain",
-            "name": "Process Order Amounts",
+            "id": "high_value_order_flag",
+            "name": "Flag High Value Orders",
             "sourceId": "orders_csv",
             "destinationId": "orders_table",
             "sourceField": "amount",
             "mappers": [
               {
-                "type": "stringToNumber"
+                "type": "aggregator",
+                "config": {
+                  "aggregationType": "avg",
+                  "scope": "full_dataset",
+                  "targetTable": "orders_csv",
+                  "targetField": "amount",
+                  "outputField": "avgOrderValue"
+                }
               },
               {
-                "type": "currencyConverter",
+                "type": "conditional",
                 "config": {
-                  "from": "USD",
-                  "to": "GBP"
+                  "condition": "amount > ${avgOrderValue} * 2",
+                  "trueValue": "HIGH_VALUE",
+                  "falseValue": "STANDARD"
                 }
               }
             ],
-            "destinationField": "amount_gbp"
+            "destinationField": "order_tier"
           }
         ]
       }
@@ -241,11 +451,13 @@ interface IETLProject {
 }
 ```
 
-## Mapper Library
+---
 
-### Complete Mapper Categories
+# Part 3: Mapper Library
 
-#### 1. String Transformation Mappers
+## Complete Mapper Categories
+
+### 1. String Transformation Mappers
 - **TitleCase**: Converts to title case
 - **UpperCase**: Converts to uppercase
 - **LowerCase**: Converts to lowercase
@@ -258,7 +470,7 @@ interface IETLProject {
 - **Split**: Splits string into array
 - **Join**: Joins array into string
 
-#### 2. Validation Mappers
+### 2. Validation Mappers
 - **EmailValidator**: Validates email format
 - **PhoneValidator**: Validates phone numbers
 - **PostcodeValidator**: UK/US postcode validation
@@ -270,7 +482,7 @@ interface IETLProject {
 - **UniqueValidator**: Checks uniqueness
 - **URLValidator**: Validates URL format
 
-#### 3. Type Conversion Mappers
+### 3. Type Conversion Mappers
 - **StringToNumber**: Parse string to number
 - **StringToDate**: Parse string to date
 - **StringToBoolean**: Parse string to boolean
@@ -282,7 +494,7 @@ interface IETLProject {
 - **CSVToArray**: Parse CSV string
 - **ArrayToCSV**: Convert array to CSV
 
-#### 4. Data Enhancement Mappers
+### 4. Data Enhancement Mappers
 - **APIHydrator**: Fetch data from external API
 - **DatabaseLookup**: Query database for data
 - **GeocodingMapper**: Convert address to coordinates
@@ -292,7 +504,7 @@ interface IETLProject {
 - **SequenceGenerator**: Generate sequential IDs
 - **RandomGenerator**: Generate random values
 
-#### 5. Business Logic Mappers
+### 5. Business Logic Mappers
 - **PriceCalculator**: Calculate prices with tax
 - **TaxCalculator**: Calculate tax amounts
 - **CurrencyConverter**: Convert between currencies
@@ -302,7 +514,7 @@ interface IETLProject {
 - **DiscountCalculator**: Apply discount rules
 - **RoundingMapper**: Round numbers
 
-#### 6. Conditional Mappers
+### 6. Conditional Mappers
 - **ConditionalMapper**: If-then-else logic
 - **SwitchMapper**: Multiple condition branching
 - **DefaultValueMapper**: Set default if null
@@ -310,17 +522,141 @@ interface IETLProject {
 - **NullIfMapper**: Set null on condition
 - **FilterMapper**: Filter based on condition
 
-#### 7. ETL-Specific Mappers
+### 7. ETL-Specific Mappers
 - **ETLIdLookup**: Resolve foreign keys via ETL IDs
 - **CrossReferenceMapper**: Link between tables
 - **DuplicateDetector**: Find duplicate records
 - **MergeMapper**: Merge multiple sources
-- **AggregateMapper**: Sum, count, average
 - **PivotMapper**: Pivot table transformation
 
-## Visual Builder Architecture
+### 8. Aggregator Mapper (Dataset Operations)
 
-### Component Overview
+The **Aggregator Mapper** is a special mapper that operates on entire datasets rather than individual records. It enables calculations and operations across all records in a data source.
+
+#### Aggregator Mapper Capabilities
+
+```typescript
+class AggregatorMapper extends BaseMapper {
+  config: {
+    aggregationType: 'max' | 'min' | 'count' | 'sum' | 'avg' | 
+                    'first' | 'last' | 'filter' | 'unique' | 
+                    'percentile' | 'stddev' | 'variance';
+    scope: 'full_dataset' | 'conditional' | 'grouped';
+    targetTable: string;  // Source table to aggregate from
+    targetField: string;  // Field to aggregate
+    condition?: {         // Optional filtering
+      field: string;
+      operator: '=' | '!=' | '>' | '<' | '>=' | '<=' | 'in' | 'like';
+      value: any;
+    };
+    groupBy?: string;     // For grouped aggregations
+    outputField: string;  // Name for the result
+  }
+}
+```
+
+#### Aggregator Mapper Use Cases
+
+1. **Finding Maximum/Minimum Values**
+```json
+{
+  "type": "aggregator",
+  "config": {
+    "aggregationType": "max",
+    "scope": "full_dataset",
+    "targetTable": "customers",
+    "targetField": "customer_id",
+    "outputField": "maxCustomerId"
+  }
+}
+```
+
+2. **Counting Records with Conditions**
+```json
+{
+  "type": "aggregator",
+  "config": {
+    "aggregationType": "count",
+    "scope": "conditional",
+    "targetTable": "orders",
+    "condition": {
+      "field": "status",
+      "operator": "=",
+      "value": "completed"
+    },
+    "outputField": "completedOrderCount"
+  }
+}
+```
+
+3. **Calculating Averages for Grouped Data**
+```json
+{
+  "type": "aggregator",
+  "config": {
+    "aggregationType": "avg",
+    "scope": "grouped",
+    "targetTable": "orders",
+    "targetField": "amount",
+    "groupBy": "customer_id",
+    "outputField": "avgOrderValuePerCustomer"
+  }
+}
+```
+
+4. **Finding Unique Values**
+```json
+{
+  "type": "aggregator",
+  "config": {
+    "aggregationType": "unique",
+    "scope": "full_dataset",
+    "targetTable": "customers",
+    "targetField": "email_domain",
+    "outputField": "uniqueDomains"
+  }
+}
+```
+
+5. **Filtering Records**
+```json
+{
+  "type": "aggregator",
+  "config": {
+    "aggregationType": "filter",
+    "scope": "conditional",
+    "targetTable": "products",
+    "condition": {
+      "field": "price",
+      "operator": ">",
+      "value": 100
+    },
+    "outputField": "premiumProducts"
+  }
+}
+```
+
+#### Aggregator Mapper in Chain Context
+
+```mermaid
+graph LR
+    subgraph "Aggregator Example: Auto-increment ID Generation"
+        S1[Source Data]
+        A1[Aggregator<br/>Find Max ID]
+        M1[Sequence Generator<br/>Start from Max+1]
+        D1[Destination<br/>New ID]
+        
+        S1 --> A1
+        A1 -->|maxId: 1000| M1
+        M1 -->|1001, 1002...| D1
+    end
+```
+
+---
+
+# Part 4: Visual Builder Architecture
+
+## Component Overview
 
 ```mermaid
 graph TB
@@ -347,9 +683,9 @@ graph TB
     end
 ```
 
-### UI Component Descriptions
+## UI Component Descriptions
 
-#### 1. Project Explorer (Left Sidebar)
+### 1. Project Explorer (Left Sidebar)
 **Tree View Structure**
 - Shows Project → Stages → Chains hierarchy
 - Drag-and-drop reordering of stages
@@ -363,7 +699,7 @@ graph TB
 - Execution order preview
 - Dependency validation
 
-#### 2. Stage Manager (Top Panel)
+### 2. Stage Manager (Top Panel)
 **Stage Configuration**
 - Name, description, execution order
 - Dependency selection
@@ -378,7 +714,7 @@ graph TB
 - Progress indicators
 - Pause/resume/cancel options
 
-#### 3. Chain Canvas (Main Area)
+### 3. Chain Canvas (Main Area)
 
 **Visual Flow Example**
 ```mermaid
@@ -386,6 +722,7 @@ graph LR
     subgraph "Source Data"
         S1[customers.xlsx<br/>fullName]
         S2[customers.xlsx<br/>email]
+        S3[ALL RECORDS]
     end
     
     subgraph "Mappers"
@@ -394,12 +731,15 @@ graph LR
         M3[TitleCase]
         M4[Lowercase]
         M5[Email Validator]
+        A1[Aggregator<br/>Find Max ID]
+        M6[ID Generator]
     end
     
     subgraph "Destination"
         D1[customers.forename]
         D2[customers.surname]
         D3[customers.email_address]
+        D4[customers.id]
     end
     
     S1 --> M1
@@ -410,6 +750,9 @@ graph LR
     S2 --> M4
     M4 --> M5
     M5 --> D3
+    S3 --> A1
+    A1 --> M6
+    M6 --> D4
 ```
 
 **Canvas Features**
@@ -423,9 +766,9 @@ graph LR
 - Copy/paste chain segments
 - Undo/redo support
 
-#### 4. Mapper Library (Right Sidebar)
+### 4. Mapper Library (Right Sidebar)
 **Organization**
-- Categorized mapper list
+- Categorized mapper list (including Aggregator category)
 - Search and filter functionality
 - Recently used section
 - Favorites/bookmarks
@@ -438,7 +781,7 @@ graph LR
 - Performance metrics
 - Version information
 
-#### 5. Configuration Panel (Bottom Panel)
+### 5. Configuration Panel (Bottom Panel)
 **Node Configuration**
 - Context-sensitive settings
 - Live validation
@@ -446,14 +789,14 @@ graph LR
 - Test with sample data
 - Configuration templates
 
-**Chain Settings**
-- Error handling strategy
-- Batch size settings
-- Performance tuning
-- Logging level
-- Retry policies
+**Aggregator-Specific Configuration**
+- Aggregation type selector
+- Scope definition (full/conditional/grouped)
+- Condition builder interface
+- Group-by field selector
+- Output field naming
 
-#### 6. Test Runner (Modal/Overlay)
+### 6. Test Runner (Modal/Overlay)
 
 ```mermaid
 graph TD
@@ -472,32 +815,10 @@ graph TD
     H --> I[Success Rows]
     H --> J[Failed Rows]
     H --> K[Validation Errors]
+    H --> L[Aggregation Results]
 ```
 
-**Features**
-- Row count selector
-- Sampling strategy
-- Test data upload
-- Mock API responses
-- Performance profiling
-- Memory usage monitoring
-
-#### 7. Data Preview (Split View)
-**Visualization**
-- Before/after comparison
-- Transformation steps
-- Error highlighting
-- Data type indicators
-- Null value handling
-
-**Interactivity**
-- Click to trace data flow
-- Hover for details
-- Export preview data
-- Edit and re-test
-- Navigate errors
-
-#### 8. Execution Monitor (Status Bar/Dashboard)
+### 7. Execution Monitor (Status Bar/Dashboard)
 
 ```mermaid
 graph LR
@@ -512,106 +833,68 @@ graph LR
         F[Time: 4m 23s]
         G[Errors: 12]
         H[Speed: 172 rows/sec]
+        I[Aggregations: 5 complete]
     end
 ```
 
-**Metrics Display**
-- Real-time processing speed
-- Memory usage graphs
-- Error rate tracking
-- ETA calculations
-- Resource utilization
+---
 
-## Application Flow
+# Part 5: Execution Engine
 
-### Project Creation Flow
+## Processing Flow with Aggregator Support
 
-```mermaid
-stateDiagram-v2
-    [*] --> NewProject
-    NewProject --> ImportSources
-    ImportSources --> SchemaDetection
-    SchemaDetection --> DefineDestinations
-    DefineDestinations --> CreateStages
-    CreateStages --> ConfigureChains
-    ConfigureChains --> MapFields
-    MapFields --> Validate
-    Validate --> Test
-    Test --> Review
-    Review --> Execute
-    Execute --> [*]
+```typescript
+class ETLExecutionEngine {
+  private aggregatorCache: Map<string, any> = new Map();
+  
+  async executeStage(stage: IStage, mode: ExecutionMode): Promise<StageResult> {
+    // First pass: Execute all aggregator mappers
+    for (const chain of stage.chains) {
+      for (const mapper of chain.mappers) {
+        if (mapper.type === 'aggregator') {
+          const result = await this.executeAggregator(mapper);
+          this.aggregatorCache.set(mapper.config.outputField, result);
+        }
+      }
+    }
+    
+    // Second pass: Execute all chains with aggregator results available
+    const chainResults = await Promise.all(
+      stage.chains.map(chain => this.executeChain(chain, mode))
+    );
+    
+    return {
+      stageId: stage.id,
+      success: chainResults.every(r => r.success),
+      chainResults
+    };
+  }
+  
+  async executeAggregator(mapper: IAggregatorMapper): Promise<any> {
+    const source = this.getDataSource(mapper.config.targetTable);
+    
+    switch (mapper.config.aggregationType) {
+      case 'max':
+        return await this.findMax(source, mapper.config);
+      case 'count':
+        return await this.countRecords(source, mapper.config);
+      case 'filter':
+        return await this.filterRecords(source, mapper.config);
+      case 'unique':
+        return await this.findUnique(source, mapper.config);
+      // ... other aggregation types
+    }
+  }
+}
 ```
 
-### Chain Configuration Flow
+---
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant Canvas
-    participant Library
-    participant Validator
-    participant Preview
-    
-    User->>Canvas: Select source field
-    User->>Library: Drag mapper
-    Library->>Canvas: Add mapper node
-    Canvas->>Validator: Check compatibility
-    Validator->>Canvas: Update validation status
-    User->>Canvas: Connect nodes
-    Canvas->>Validator: Validate chain
-    Validator->>Preview: Generate preview
-    Preview->>User: Show transformation
-```
+# Part 6: 8-Week Agile Development Plan
 
-## Error Handling Strategy
+## Epic 1: Foundation & Core Architecture (Weeks 1-2)
 
-### Error Levels
-
-1. **Critical Errors**
-   - Stop execution immediately
-   - Rollback transactions
-   - Alert administrators
-
-2. **Validation Errors**
-   - Log error with row details
-   - Continue processing in test mode
-   - Highlight in UI
-
-3. **Warnings**
-   - Log for review
-   - Continue processing
-   - Display count in UI
-
-### Error Display Hierarchy
-
-```mermaid
-graph TD
-    subgraph "Error Display Layers"
-        A[Canvas Level<br/>Red outline on nodes]
-        B[Chain Level<br/>Warning icons]
-        C[Stage Level<br/>Status indicators]
-        D[Project Level<br/>Summary dashboard]
-    end
-    
-    subgraph "Error Details Panel"
-        E[Error Type]
-        F[Affected Rows]
-        G[Sample Data]
-        H[Suggested Fixes]
-        I[Add Mapper Option]
-    end
-    
-    A --> E
-    B --> E
-    C --> E
-    D --> E
-```
-
-## 8-Week Agile Development Plan
-
-### Epic 1: Foundation & Core Architecture (Weeks 1-2)
-
-#### Sprint 1 (Week 1-2)
+### Sprint 1 (Week 1-2)
 
 **Story 1.1: Project Setup & Infrastructure**
 - Task: Initialize TypeScript project with proper configuration
@@ -624,6 +907,7 @@ graph TD
 **Story 1.2: Core Interfaces & Base Classes**
 - Task: Define IDataSource, IMapper, IChain, IStage interfaces
 - Task: Implement BaseMapper abstract class
+- Task: Create IAggregatorMapper interface
 - Task: Create validation result types
 - Task: Setup error handling framework
 - Task: Implement logging infrastructure
@@ -633,14 +917,14 @@ graph TD
 - Task: Create JSON schema for project configuration
 - Task: Create JSON schema for stage configuration
 - Task: Create JSON schema for chain configuration
+- Task: Add aggregator mapper schema
 - Task: Implement schema validation using AJV
 - Task: Create TypeScript types from schemas
 - Task: Write schema documentation
-- Task: Create example configurations
 
-### Epic 2: Data Sources & Destinations (Weeks 3-4)
+## Epic 2: Data Sources & Destinations (Weeks 3-4)
 
-#### Sprint 2 (Week 3-4)
+### Sprint 2 (Week 3-4)
 
 **Story 2.1: Implement Data Sources**
 - Task: Create XLSX reader with streaming support
@@ -649,6 +933,7 @@ graph TD
 - Task: Add schema detection for sources
 - Task: Implement destination table as source capability
 - Task: Create data source factory pattern
+- Task: Add dataset access for aggregator mapper
 - Task: Write comprehensive tests
 
 **Story 2.2: Implement Destinations**
@@ -668,10 +953,11 @@ graph TD
 - Task: Implement pause/resume capability
 - Task: Create backpressure handling
 - Task: Add stream error recovery
+- Task: Implement aggregator data collection
 
-### Epic 3: Mapper Library Implementation (Weeks 5-6)
+## Epic 3: Mapper Library Implementation (Weeks 5-6)
 
-#### Sprint 3 (Week 5-6)
+### Sprint 3 (Week 5-6)
 
 **Story 3.1: String & Validation Mappers**
 - Task: Implement all string transformation mappers
@@ -688,10 +974,21 @@ graph TD
 - Task: Add calculation mappers
 - Task: Implement currency conversion
 - Task: Create conditional mappers
-- Task: Add aggregation mappers
 - Task: Create mapper documentation
 
-**Story 3.3: API & External Integration Mappers**
+**Story 3.3: Aggregator Mapper Implementation**
+- Task: Implement max/min aggregation
+- Task: Create count with conditions
+- Task: Add sum/average calculations
+- Task: Implement grouped aggregations
+- Task: Create unique value finder
+- Task: Add percentile calculations
+- Task: Implement filter operations
+- Task: Create caching mechanism for results
+- Task: Add performance optimizations
+- Task: Write comprehensive tests
+
+**Story 3.4: API & External Integration Mappers**
 - Task: Implement API hydrator with retry logic
 - Task: Create rate limiting system
 - Task: Add batch processing support
@@ -700,7 +997,7 @@ graph TD
 - Task: Add authentication handling
 - Task: Create mock API for testing
 
-**Story 3.4: ETL-Specific Mappers**
+**Story 3.5: ETL-Specific Mappers**
 - Task: Implement ETL ID lookup mapper
 - Task: Create cross-reference mapper
 - Task: Add duplicate detection
@@ -708,14 +1005,15 @@ graph TD
 - Task: Create pivot transformation
 - Task: Add data quality mappers
 
-### Epic 4: Execution Engine & Orchestration (Week 7)
+## Epic 4: Execution Engine & Orchestration (Week 7)
 
-#### Sprint 4 (Week 7)
+### Sprint 4 (Week 7)
 
 **Story 4.1: ETL Execution Engine**
 - Task: Implement project-level execution
 - Task: Create stage-based execution with dependencies
 - Task: Add parallel chain processing within stages
+- Task: Implement aggregator pre-processing phase
 - Task: Create execution modes (test/preview/live)
 - Task: Implement error aggregation
 - Task: Add execution state management
@@ -735,13 +1033,14 @@ graph TD
 - Task: Implement preview mode with configurable limits
 - Task: Add validation reporting system
 - Task: Create performance benchmarks
+- Task: Test aggregator with large datasets
 - Task: Implement memory profiling
 - Task: Add regression testing
 - Task: Write end-to-end tests
 
-### Epic 5: Visual Builder & UI (Week 8)
+## Epic 5: Visual Builder & UI (Week 8)
 
-#### Sprint 5 (Week 8)
+### Sprint 5 (Week 8)
 
 **Story 5.1: React Application Setup**
 - Task: Setup React project with TypeScript
@@ -755,6 +1054,7 @@ graph TD
 **Story 5.2: Canvas Implementation**
 - Task: Integrate React Flow library
 - Task: Create custom node components
+- Task: Add aggregator node type
 - Task: Implement drag-and-drop from library
 - Task: Add connection validation
 - Task: Create auto-layout algorithm
@@ -763,6 +1063,7 @@ graph TD
 
 **Story 5.3: Configuration UI**
 - Task: Create mapper configuration panels
+- Task: Add aggregator configuration UI
 - Task: Implement source/destination selectors
 - Task: Add real-time validation display
 - Task: Create test data upload interface
@@ -772,6 +1073,7 @@ graph TD
 
 **Story 5.4: Visualization & Reporting**
 - Task: Create execution progress display
+- Task: Add aggregation results viewer
 - Task: Implement error highlighting system
 - Task: Add data preview tables
 - Task: Create execution reports
@@ -779,10 +1081,11 @@ graph TD
 - Task: Add performance metrics display
 - Task: Create audit trail viewer
 
-### Epic 6: Testing, Documentation & Deployment (Ongoing)
+## Epic 6: Testing, Documentation & Deployment (Ongoing)
 
 **Story 6.1: Comprehensive Testing**
 - Task: Create unit test suite (>80% coverage)
+- Task: Test aggregator with various data sizes
 - Task: Implement integration tests
 - Task: Add performance tests
 - Task: Create load tests (1M+ records)
@@ -792,6 +1095,7 @@ graph TD
 
 **Story 6.2: Documentation**
 - Task: Write API documentation
+- Task: Document aggregator mapper usage
 - Task: Create user guide
 - Task: Write mapper development guide
 - Task: Create video tutorials
@@ -808,27 +1112,94 @@ graph TD
 - Task: Implement security scanning
 - Task: Setup automated deployments
 
-### Epic 7: AI Integration Planning (Future Phase)
+---
 
-**Research & Design Tasks:**
-1. Define training data requirements
-2. Design AI suggestion API
-3. Create feedback collection mechanism
-4. Plan incremental learning system
-5. Design confidence scoring
-6. Create A/B testing framework
-7. Document AI integration points
+# Part 7: Testing Strategy
 
-## Performance Requirements
+## Testing Hierarchy
+
+```mermaid
+graph TD
+    subgraph "Testing Levels"
+        PT[Project Test<br/>Run entire migration with sample data]
+        ST[Stage Test<br/>Run single stage in isolation]
+        CT[Chain Test<br/>Test individual field mapping]
+        MT[Mapper Test<br/>Unit test single transformation]
+        AT[Aggregator Test<br/>Test dataset operations]
+    end
+    
+    PT --> ST
+    ST --> CT
+    CT --> MT
+    CT --> AT
+```
+
+## Aggregator Mapper Testing
+
+```typescript
+describe('Aggregator Mapper Tests', () => {
+  test('should find maximum ID in dataset', async () => {
+    const mapper = new AggregatorMapper({
+      aggregationType: 'max',
+      scope: 'full_dataset',
+      targetTable: 'customers',
+      targetField: 'id',
+      outputField: 'maxId'
+    });
+    
+    const result = await mapper.execute(testDataset);
+    expect(result.maxId).toBe(9999);
+  });
+  
+  test('should count records with condition', async () => {
+    const mapper = new AggregatorMapper({
+      aggregationType: 'count',
+      scope: 'conditional',
+      targetTable: 'orders',
+      condition: {
+        field: 'status',
+        operator: '=',
+        value: 'completed'
+      },
+      outputField: 'completedCount'
+    });
+    
+    const result = await mapper.execute(testDataset);
+    expect(result.completedCount).toBe(750);
+  });
+  
+  test('should handle grouped aggregations', async () => {
+    const mapper = new AggregatorMapper({
+      aggregationType: 'avg',
+      scope: 'grouped',
+      targetTable: 'orders',
+      targetField: 'amount',
+      groupBy: 'customer_id',
+      outputField: 'avgByCustomer'
+    });
+    
+    const result = await mapper.execute(testDataset);
+    expect(result.avgByCustomer).toHaveProperty('CUST_001');
+    expect(result.avgByCustomer['CUST_001']).toBeCloseTo(125.50);
+  });
+});
+```
+
+---
+
+# Part 8: Performance Requirements
 
 1. **Throughput**: Process 100,000 records per minute
 2. **Memory**: Maximum 2GB RAM for 1M records
 3. **Latency**: Sub-second response for UI interactions
 4. **Scalability**: Support 30+ tables simultaneously
-5. **Reliability**: 99.9% uptime for production runs
-6. **Recovery**: Automatic retry with exponential backoff
+5. **Aggregations**: Complete dataset scans in < 5 seconds for 1M records
+6. **Reliability**: 99.9% uptime for production runs
+7. **Recovery**: Automatic retry with exponential backoff
 
-## Security Considerations
+---
+
+# Part 9: Security Considerations
 
 1. **Data Protection**
    - Encryption at rest and in transit
@@ -845,7 +1216,9 @@ graph TD
    - Data retention policies
    - Right to deletion support
 
-## Success Metrics
+---
+
+# Part 10: Success Metrics
 
 1. **Performance**: Process 1M records in under 10 minutes
 2. **Accuracy**: 99.9% data integrity validation
@@ -853,8 +1226,11 @@ graph TD
 4. **Usability**: Non-technical users can create mappings
 5. **Reliability**: Zero data loss, full rollback capability
 6. **Adoption**: 80% reduction in manual migration effort
+7. **Aggregations**: Support complex dataset operations without memory overflow
 
-## Technical Stack
+---
+
+# Part 11: Technical Stack
 
 - **Backend**: Node.js, TypeScript, Express
 - **Frontend**: React, TypeScript, React Flow
@@ -865,6 +1241,52 @@ graph TD
 - **Monitoring**: Prometheus, Grafana
 - **CI/CD**: GitHub Actions, Docker
 
-## Conclusion
+---
 
-This ETL system provides a robust, extensible foundation for data migration with visual configuration capabilities. The modular architecture ensures easy maintenance and extension, while the comprehensive validation system ensures data integrity throughout the migration process. The staged execution model with proper dependency management allows for complex multi-table migrations while maintaining referential integrity through the ETL ID system.
+# Part 12: Common Patterns
+
+## Pattern 1: Master Data First
+```
+Stage 1: Reference Data (Countries, Currencies)
+Stage 2: Master Data (Customers, Products)
+Stage 3: Transactional Data (Orders, Payments)
+Stage 4: Derived Data (Reports, Analytics)
+```
+
+## Pattern 2: Incremental Validation
+```
+Stage 1: Import Raw Data
+Stage 2: Validate and Clean
+Stage 3: Transform and Enrich
+Stage 4: Final Integration
+```
+
+## Pattern 3: Multi-Source Integration
+```
+Stage 1: Source A - Customers
+Stage 2: Source B - Customers
+Stage 3: Merge and Deduplicate
+Stage 4: Final Customer Table
+```
+
+## Pattern 4: Aggregation-Based ID Generation
+```
+Stage 1: Find Max Existing ID (Aggregator)
+Stage 2: Generate New Sequential IDs
+Stage 3: Import with New IDs
+```
+
+---
+
+# Conclusion
+
+This ETL system provides a robust, extensible foundation for data migration with visual configuration capabilities. The hierarchical Project → Stage → Chain → Mapper structure ensures:
+
+- **Organization**: Logical grouping of related work
+- **Control**: Dependency management and execution order
+- **Performance**: Parallel processing within stages
+- **Reliability**: Transaction boundaries and rollback points
+- **Flexibility**: Support for complex operations via Aggregator Mapper
+- **Maintainability**: Clear structure for complex migrations
+
+The addition of the Aggregator Mapper enables sophisticated dataset operations including finding maximum values for ID generation, conditional counting, filtering, and grouped calculations - all essential for complex ETL scenarios where decisions need to be made based on the entire dataset rather than individual records.
