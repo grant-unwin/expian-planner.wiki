@@ -520,7 +520,18 @@ interface IAggregatorMapper extends IMapper {
 - **DefaultValueMapper**: Set default if null
 - **CoalesceMapper**: First non-null value
 - **NullIfMapper**: Set null on condition
-- **FilterMapper**: Filter based on condition
+
+### 7. Filter Mappers
+- **DateFilterMapper**: Filter records by date ranges
+- **NumericFilterMapper**: Filter by numeric conditions
+- **StringFilterMapper**: Filter by string patterns
+- **BooleanFilterMapper**: Filter by boolean conditions
+- **RegexFilterMapper**: Filter using regex patterns
+- **ComparisonFilterMapper**: Complex comparison filters
+- **RangeFilterMapper**: Filter within min/max ranges
+- **ListFilterMapper**: Filter by inclusion/exclusion lists
+- **NullFilterMapper**: Filter null/non-null values
+- **CustomFilterMapper**: User-defined filter logic
 
 ### 7. ETL-Specific Mappers
 - **ETLIdLookup**: Resolve foreign keys via ETL IDs
@@ -529,7 +540,113 @@ interface IAggregatorMapper extends IMapper {
 - **MergeMapper**: Merge multiple sources
 - **PivotMapper**: Pivot table transformation
 
-### 8. Aggregator Mapper (Dataset Operations)
+### 8. Filter Mappers (Record Selection)
+
+Filter Mappers act as gates in the transformation chain, allowing only records that meet specific criteria to continue through the pipeline. Records that don't match are excluded from further processing.
+
+#### Filter Mapper Types and Examples
+
+```typescript
+interface IFilterMapper extends IMapper {
+  filterType: 'date' | 'numeric' | 'string' | 'boolean' | 'regex' | 'custom';
+  condition: FilterCondition;
+  action: 'include' | 'exclude';  // Include matching or exclude matching
+  onFilteredOut?: 'skip' | 'error' | 'default';  // What to do with filtered records
+}
+```
+
+**Date Filter Example**
+```json
+{
+  "type": "dateFilter",
+  "config": {
+    "field": "createdAt",
+    "operator": "after",
+    "value": "2024-01-01",
+    "timezone": "UTC",
+    "onFilteredOut": "skip"
+  }
+}
+```
+
+**Numeric Range Filter**
+```json
+{
+  "type": "numericFilter",
+  "config": {
+    "field": "amount",
+    "operator": "between",
+    "min": 100,
+    "max": 10000,
+    "inclusive": true,
+    "onFilteredOut": "skip"
+  }
+}
+```
+
+**String Pattern Filter**
+```json
+{
+  "type": "stringFilter",
+  "config": {
+    "field": "email",
+    "operator": "endsWith",
+    "value": "@company.com",
+    "caseSensitive": false,
+    "onFilteredOut": "skip"
+  }
+}
+```
+
+**Complex Filter Chain Example**
+```json
+{
+  "id": "premium_customer_filter_chain",
+  "name": "Import Premium Customers Only",
+  "sourceId": "customers_csv",
+  "destinationId": "premium_customers_table",
+  "mappers": [
+    {
+      "type": "dateFilter",
+      "config": {
+        "field": "joinedDate",
+        "operator": "after",
+        "value": "2020-01-01",
+        "onFilteredOut": "skip"
+      }
+    },
+    {
+      "type": "numericFilter",
+      "config": {
+        "field": "totalSpent",
+        "operator": ">=",
+        "value": 1000,
+        "onFilteredOut": "skip"
+      }
+    },
+    {
+      "type": "booleanFilter",
+      "config": {
+        "field": "isVerified",
+        "value": true,
+        "onFilteredOut": "skip"
+      }
+    },
+    {
+      "type": "emailValidator"
+    },
+    {
+      "type": "apiHydrator",
+      "config": {
+        "endpoint": "/api/customer/premium-status",
+        "method": "GET"
+      }
+    }
+  ]
+}
+```
+
+### 9. Aggregator Mapper (Dataset Operations)
 
 The **Aggregator Mapper** is a special mapper that operates on entire datasets rather than individual records. It enables calculations and operations across all records in a data source.
 
@@ -1274,6 +1391,525 @@ Stage 4: Final Customer Table
 Stage 1: Find Max Existing ID (Aggregator)
 Stage 2: Generate New Sequential IDs
 Stage 3: Import with New IDs
+```
+
+---
+
+# Part 13: Execution Results and Error Reporting
+
+## JSON Output Examples
+
+### Successful Execution Output
+
+```json
+{
+  "executionId": "exec_20240315_142305",
+  "projectId": "concert-booking-migration",
+  "mode": "live",
+  "status": "success",
+  "startTime": "2024-03-15T14:23:05.000Z",
+  "endTime": "2024-03-15T14:28:42.000Z",
+  "duration": "5m 37s",
+  "summary": {
+    "totalRecordsProcessed": 125432,
+    "totalRecordsWritten": 125432,
+    "totalRecordsFiltered": 8921,
+    "totalRecordsErrored": 0,
+    "totalStages": 6,
+    "completedStages": 6,
+    "failedStages": 0
+  },
+  "stages": [
+    {
+      "stageId": "stage_1_customers",
+      "stageName": "Customer Import",
+      "status": "success",
+      "startTime": "2024-03-15T14:23:05.000Z",
+      "endTime": "2024-03-15T14:25:18.000Z",
+      "recordsProcessed": 45000,
+      "recordsWritten": 45000,
+      "recordsFiltered": 3421,
+      "chains": [
+        {
+          "chainId": "customer_email_chain",
+          "chainName": "Process Customer Emails",
+          "status": "success",
+          "recordsProcessed": 45000,
+          "mapperResults": [
+            {
+              "mapperId": "date_filter_1",
+              "mapperType": "dateFilter",
+              "status": "success",
+              "recordsIn": 48421,
+              "recordsOut": 45000,
+              "recordsFiltered": 3421,
+              "filterDetails": {
+                "condition": "createdAt > 2020-01-01",
+                "filteredRecords": [
+                  {
+                    "rowNumber": 12,
+                    "reason": "createdAt: 2019-12-15 before cutoff"
+                  },
+                  {
+                    "rowNumber": 45,
+                    "reason": "createdAt: 2019-08-22 before cutoff"
+                  }
+                ]
+              }
+            },
+            {
+              "mapperId": "lowercase_1",
+              "mapperType": "lowercase",
+              "status": "success",
+              "recordsProcessed": 45000,
+              "transformations": 45000
+            },
+            {
+              "mapperId": "email_validator_1",
+              "mapperType": "emailValidator",
+              "status": "success",
+              "recordsProcessed": 45000,
+              "validationsPassed": 45000,
+              "validationsFailed": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stageId": "stage_2_orders",
+      "stageName": "Order Import",
+      "status": "success",
+      "startTime": "2024-03-15T14:25:18.000Z",
+      "endTime": "2024-03-15T14:28:42.000Z",
+      "recordsProcessed": 80432,
+      "recordsWritten": 80432,
+      "recordsFiltered": 5500,
+      "aggregations": [
+        {
+          "aggregatorId": "max_order_id",
+          "type": "max",
+          "result": 99999,
+          "executionTime": "0.342s"
+        },
+        {
+          "aggregatorId": "avg_order_value",
+          "type": "avg",
+          "result": 156.78,
+          "executionTime": "0.521s"
+        }
+      ]
+    }
+  ],
+  "performance": {
+    "avgRecordsPerSecond": 372.4,
+    "peakMemoryUsage": "1.2GB",
+    "totalApiCalls": 45000,
+    "apiCallsSucceeded": 45000,
+    "apiCallsFailed": 0,
+    "cacheHitRate": "87%"
+  }
+}
+```
+
+### Failed Execution with Errors
+
+```json
+{
+  "executionId": "exec_20240315_153021",
+  "projectId": "concert-booking-migration",
+  "mode": "test",
+  "status": "failed",
+  "startTime": "2024-03-15T15:30:21.000Z",
+  "endTime": "2024-03-15T15:31:45.000Z",
+  "duration": "1m 24s",
+  "summary": {
+    "totalRecordsProcessed": 12543,
+    "totalRecordsWritten": 11234,
+    "totalRecordsFiltered": 892,
+    "totalRecordsErrored": 417,
+    "totalStages": 6,
+    "completedStages": 1,
+    "failedStages": 1,
+    "skippedStages": 4
+  },
+  "stages": [
+    {
+      "stageId": "stage_1_customers",
+      "stageName": "Customer Import",
+      "status": "completed_with_errors",
+      "startTime": "2024-03-15T15:30:21.000Z",
+      "endTime": "2024-03-15T15:30:58.000Z",
+      "recordsProcessed": 5234,
+      "recordsWritten": 4901,
+      "recordsErrored": 333,
+      "chains": [
+        {
+          "chainId": "customer_email_chain",
+          "chainName": "Process Customer Emails",
+          "status": "partial_failure",
+          "recordsProcessed": 5234,
+          "recordsErrored": 333,
+          "mapperResults": [
+            {
+              "mapperId": "date_filter_1",
+              "mapperType": "dateFilter",
+              "status": "success",
+              "recordsIn": 6126,
+              "recordsOut": 5234,
+              "recordsFiltered": 892,
+              "filterDetails": {
+                "condition": "createdAt > 2020-01-01",
+                "summary": "Filtered 892 records before cutoff date"
+              }
+            },
+            {
+              "mapperId": "email_validator_1",
+              "mapperType": "emailValidator",
+              "status": "partial_failure",
+              "recordsProcessed": 5234,
+              "validationsPassed": 4901,
+              "validationsFailed": 333,
+              "errors": [
+                {
+                  "rowNumber": 15,
+                  "sourceValue": "john.doe@",
+                  "errorType": "VALIDATION_ERROR",
+                  "message": "Invalid email format: missing domain",
+                  "severity": "error",
+                  "field": "email",
+                  "suggestion": "Add domain to email address"
+                },
+                {
+                  "rowNumber": 42,
+                  "sourceValue": "jane@company",
+                  "errorType": "VALIDATION_ERROR",
+                  "message": "Invalid email format: missing top-level domain",
+                  "severity": "error",
+                  "field": "email",
+                  "suggestion": "Email should include .com, .org, etc."
+                },
+                {
+                  "rowNumber": 156,
+                  "sourceValue": "@example.com",
+                  "errorType": "VALIDATION_ERROR",
+                  "message": "Invalid email format: missing local part",
+                  "severity": "error",
+                  "field": "email",
+                  "suggestion": "Add username before @ symbol"
+                },
+                {
+                  "rowNumber": 203,
+                  "sourceValue": "user name@example.com",
+                  "errorType": "VALIDATION_ERROR",
+                  "message": "Invalid email format: spaces not allowed",
+                  "severity": "error",
+                  "field": "email",
+                  "suggestion": "Remove spaces from email address"
+                }
+              ],
+              "errorSummary": {
+                "totalErrors": 333,
+                "errorsByType": {
+                  "missing_domain": 89,
+                  "missing_tld": 124,
+                  "missing_local": 45,
+                  "invalid_characters": 75
+                },
+                "samplesShown": 4,
+                "downloadFullReport": "/api/reports/exec_20240315_153021/email_errors.csv"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stageId": "stage_2_orders",
+      "stageName": "Order Import",
+      "status": "failed",
+      "startTime": "2024-03-15T15:30:58.000Z",
+      "endTime": "2024-03-15T15:31:45.000Z",
+      "recordsProcessed": 7309,
+      "recordsWritten": 6333,
+      "recordsErrored": 84,
+      "recordsFiltered": 892,
+      "chains": [
+        {
+          "chainId": "order_enrichment_chain",
+          "chainName": "Enrich Order Data",
+          "status": "failed",
+          "recordsProcessed": 7309,
+          "recordsErrored": 84,
+          "fatalError": true,
+          "mapperResults": [
+            {
+              "mapperId": "amount_filter_1",
+              "mapperType": "numericFilter",
+              "status": "success",
+              "recordsIn": 8201,
+              "recordsOut": 7309,
+              "recordsFiltered": 892,
+              "filterDetails": {
+                "condition": "amount >= 10 AND amount <= 100000",
+                "filteredReasons": {
+                  "below_minimum": 856,
+                  "above_maximum": 36
+                }
+              }
+            },
+            {
+              "mapperId": "api_hydrator_1",
+              "mapperType": "apiHydrator",
+              "status": "failed",
+              "recordsProcessed": 7309,
+              "recordsSucceeded": 6333,
+              "recordsFailed": 84,
+              "apiErrors": [
+                {
+                  "rowNumber": 234,
+                  "orderId": "ORD_12345",
+                  "errorType": "API_ERROR",
+                  "httpStatus": 404,
+                  "message": "Payment record not found",
+                  "endpoint": "/api/payments/ORD_12345",
+                  "timestamp": "2024-03-15T15:31:12.000Z",
+                  "retryAttempts": 3
+                },
+                {
+                  "rowNumber": 567,
+                  "orderId": "ORD_23456",
+                  "errorType": "API_TIMEOUT",
+                  "message": "Request timeout after 30 seconds",
+                  "endpoint": "/api/payments/ORD_23456",
+                  "timestamp": "2024-03-15T15:31:28.000Z",
+                  "retryAttempts": 3
+                },
+                {
+                  "rowNumber": 1024,
+                  "orderId": "ORD_34567",
+                  "errorType": "API_RATE_LIMIT",
+                  "httpStatus": 429,
+                  "message": "Rate limit exceeded",
+                  "endpoint": "/api/payments/ORD_34567",
+                  "timestamp": "2024-03-15T15:31:35.000Z",
+                  "retryAfter": "60 seconds"
+                }
+              ],
+              "apiSummary": {
+                "totalCalls": 7309,
+                "successfulCalls": 6333,
+                "failedCalls": 84,
+                "criticalFailure": true,
+                "failureRate": "1.15%",
+                "avgResponseTime": "342ms",
+                "errorBreakdown": {
+                  "404_not_found": 45,
+                  "timeout": 23,
+                  "429_rate_limit": 10,
+                  "500_server_error": 6
+                }
+              },
+              "criticalError": {
+                "type": "API_SERVICE_DEGRADATION",
+                "message": "API service experiencing high error rate",
+                "recommendation": "Pause execution and check API service health",
+                "autoRetry": false
+              }
+            }
+          ]
+        },
+        {
+          "chainId": "order_customer_link_chain",
+          "chainName": "Link Orders to Customers",
+          "status": "failed",
+          "recordsProcessed": 892,
+          "recordsErrored": 892,
+          "mapperResults": [
+            {
+              "mapperId": "etl_lookup_1",
+              "mapperType": "etlIdLookup",
+              "status": "failed",
+              "recordsProcessed": 892,
+              "recordsFailed": 892,
+              "errors": [
+                {
+                  "errorType": "FOREIGN_KEY_ERROR",
+                  "message": "Cannot resolve customer reference - Stage 1 had errors",
+                  "affectedRecords": 892,
+                  "severity": "critical",
+                  "suggestion": "Fix customer import errors before proceeding with orders"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "stageError": {
+        "type": "STAGE_CRITICAL_FAILURE",
+        "message": "Stage failed due to critical errors in API hydration and foreign key resolution",
+        "canContinue": false,
+        "rollbackInitiated": true,
+        "rollbackStatus": "completed"
+      }
+    },
+    {
+      "stageId": "stage_3_tickets",
+      "stageName": "Ticket Import",
+      "status": "skipped",
+      "reason": "Dependency stage 'stage_2_orders' failed",
+      "skippedChains": 3
+    }
+  ],
+  "errorSummary": {
+    "totalErrors": 417,
+    "criticalErrors": 1,
+    "validationErrors": 333,
+    "apiErrors": 84,
+    "errorsByStage": {
+      "stage_1_customers": 333,
+      "stage_2_orders": 84
+    },
+    "errorsBySeverity": {
+      "critical": 1,
+      "error": 416,
+      "warning": 0
+    },
+    "topErrors": [
+      {
+        "type": "VALIDATION_ERROR",
+        "field": "email",
+        "count": 333,
+        "percentage": "79.86%"
+      },
+      {
+        "type": "API_ERROR",
+        "endpoint": "/api/payments",
+        "count": 84,
+        "percentage": "20.14%"
+      }
+    ],
+    "recommendations": [
+      "Fix email validation errors in source data",
+      "Check API service health and retry",
+      "Consider implementing fallback values for missing API data",
+      "Run validation-only pass before full migration"
+    ]
+  },
+  "performance": {
+    "avgRecordsPerSecond": 149.2,
+    "peakMemoryUsage": "892MB",
+    "totalApiCalls": 7309,
+    "apiCallsSucceeded": 6333,
+    "apiCallsFailed": 976,
+    "apiCallsTimedOut": 23,
+    "cacheHitRate": "23%",
+    "bottlenecks": [
+      {
+        "component": "API Hydrator",
+        "avgResponseTime": "2.3s",
+        "recommendation": "Increase batch size or implement caching"
+      }
+    ]
+  },
+  "outputFiles": {
+    "successfulRecords": "/output/exec_20240315_153021/success.csv",
+    "failedRecords": "/output/exec_20240315_153021/errors.csv",
+    "filteredRecords": "/output/exec_20240315_153021/filtered.csv",
+    "executionLog": "/logs/exec_20240315_153021.log",
+    "errorReport": "/reports/exec_20240315_153021_errors.html"
+  }
+}
+```
+
+### Test Mode Execution with Mixed Results
+
+```json
+{
+  "executionId": "exec_20240315_160000",
+  "projectId": "concert-booking-migration",
+  "mode": "test",
+  "testConfig": {
+    "sampleSize": 1000,
+    "samplingMethod": "sequential",
+    "stopOnError": false,
+    "validateOnly": false
+  },
+  "status": "completed_with_warnings",
+  "summary": {
+    "totalRecordsProcessed": 1000,
+    "totalRecordsWritten": 945,
+    "totalRecordsFiltered": 42,
+    "totalRecordsErrored": 13,
+    "successRate": "94.5%"
+  },
+  "validationResults": {
+    "preflightChecks": {
+      "sourceConnectivity": "pass",
+      "destinationConnectivity": "pass",
+      "schemaValidation": "pass",
+      "permissionCheck": "pass",
+      "diskSpace": "pass",
+      "apiHealth": "warning"
+    },
+    "dataQualityMetrics": {
+      "nullValues": {
+        "email": 23,
+        "phone": 145,
+        "address": 267
+      },
+      "duplicates": {
+        "email": 12,
+        "customerId": 0
+      },
+      "outliers": {
+        "orderAmount": 3,
+        "age": 7
+      }
+    }
+  },
+  "mapperPerformance": [
+    {
+      "mapperType": "dateFilter",
+      "avgExecutionTime": "0.02ms",
+      "recordsProcessed": 1000,
+      "recordsFiltered": 42
+    },
+    {
+      "mapperType": "emailValidator",
+      "avgExecutionTime": "0.15ms",
+      "recordsProcessed": 958,
+      "validationsFailed": 13
+    },
+    {
+      "mapperType": "apiHydrator",
+      "avgExecutionTime": "125ms",
+      "recordsProcessed": 945,
+      "apiCallsMade": 945,
+      "cacheHits": 234
+    },
+    {
+      "mapperType": "aggregator",
+      "executionTime": "342ms",
+      "datasetSize": 50000,
+      "aggregationType": "max",
+      "result": 99999
+    }
+  ],
+  "recommendations": {
+    "critical": [],
+    "warnings": [
+      "API response time degraded by 40% compared to baseline",
+      "13 email validation failures detected - review source data quality",
+      "Consider adding default values for null phone numbers"
+    ],
+    "optimizations": [
+      "Enable caching for API hydrator to improve performance",
+      "Add batch processing for API calls",
+      "Consider parallel processing for independent chains"
+    ]
+  }
+}
 ```
 
 ---
