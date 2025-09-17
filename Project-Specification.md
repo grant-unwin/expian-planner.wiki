@@ -1009,228 +1009,405 @@ class ETLExecutionEngine {
 ```
 
 ---
-
 # Part 6: 8-Week Agile Development Plan
 
-## Epic 1: Foundation & Core Architecture (Weeks 1-2)
+## Development Philosophy
+Each phase delivers a complete, usable product that solves real problems. Rather than building horizontally (all features partially), we build vertically (complete features that work end-to-end).
 
-### Sprint 1 (Week 1-2)
+## Phase 1: Data Validation System (Weeks 1-2)
+**Goal**: Deliver a CLI-based validation tool that compares source data against existing destination data, helping users identify gaps and data quality issues before migration.
 
-**Story 1.1: Project Setup & Infrastructure**
-- Task: Initialize TypeScript project with proper configuration
-- Task: Setup ESLint, Prettier, and pre-commit hooks
-- Task: Configure Jest for testing
-- Task: Setup CI/CD pipeline (GitHub Actions)
-- Task: Create project documentation structure
-- Task: Setup development environment guidelines
+### Week 1: Core Validation Engine
+**Sprint 1 - Validation Foundation**
 
-**Story 1.2: Core Interfaces & Base Classes**
-- Task: Define IDataSource, IMapper, IChain, IStage interfaces
-- Task: Implement BaseMapper abstract class
-- Task: Create IAggregatorMapper interface
-- Task: Create validation result types
-- Task: Setup error handling framework
-- Task: Implement logging infrastructure
-- Task: Write unit tests for base classes
+**Epic: Build Validation-Only System**
 
-**Story 1.3: JSON Schema Definition**
-- Task: Create JSON schema for project configuration
-- Task: Create JSON schema for stage configuration
-- Task: Create JSON schema for chain configuration
-- Task: Add aggregator mapper schema
-- Task: Implement schema validation using AJV
-- Task: Create TypeScript types from schemas
-- Task: Write schema documentation
+**Story 1.1: Project Setup & Core Validation Framework**
+- Task: Initialize TypeScript project with validation focus
+- Task: Setup commander.js for CLI interface
+- Task: Create validation result data structures
+- Task: Implement CSV/XLSX reader for source data
+- Task: Create database connector for destination inspection
+- Task: Design validation rule engine
+- Task: Setup Jest testing framework
 
-## Epic 2: Data Sources & Destinations (Weeks 3-4)
+**Story 1.2: Comparison Engine**
+- Task: Build record matching algorithms
+- Task: Implement fuzzy matching for names/emails
+- Task: Create missing record detection
+- Task: Build duplicate detection in destination
+- Task: Implement data type mismatch detection
+- Task: Create field completeness checker
+- Task: Add null value analysis
 
-### Sprint 2 (Week 3-4)
+**Story 1.3: Basic Validators**
+- Task: Email format validation
+- Task: Phone number validation
+- Task: Required field validation
+- Task: Data type validation
+- Task: Range/boundary validation
+- Task: Pattern matching validation
+- Task: Date format validation
 
-**Story 2.1: Implement Data Sources**
-- Task: Create XLSX reader with streaming support
-- Task: Handle multiple sheets in XLSX files
-- Task: Implement CSV reader with encoding detection
-- Task: Add schema detection for sources
-- Task: Implement destination table as source capability
-- Task: Create data source factory pattern
-- Task: Add dataset access for aggregator mapper
-- Task: Write comprehensive tests
+### Week 2: Validation Reporting & Rules
+**Sprint 2 - Actionable Validation Results**
 
-**Story 2.2: Implement Destinations**
-- Task: Create database destination connector
-- Task: Implement ETL ID generation and management
-- Task: Add transaction support for writes
-- Task: Create rollback mechanism
-- Task: Implement batch insert optimization
-- Task: Add connection pooling
-- Task: Performance test with 1M+ records
+**Story 2.1: Validation Report Generator**
+- Task: Create detailed console output formatter
+- Task: Build CSV report generation for issues
+- Task: Generate missing records list
+- Task: Create data quality scorecard
+- Task: Build exception reports
+- Task: Implement JSON report format
+- Task: Add summary statistics
 
-**Story 2.3: Data Streaming Pipeline**
-- Task: Implement async iterator pattern
-- Task: Add chunking and buffering logic
-- Task: Create memory management utilities
-- Task: Add progress tracking hooks
-- Task: Implement pause/resume capability
-- Task: Create backpressure handling
-- Task: Add stream error recovery
-- Task: Implement aggregator data collection
+**Story 2.2: Custom Validation Rules**
+- Task: Create rule definition JSON schema
+- Task: Build business rule validator
+- Task: Implement cross-field validation
+- Task: Add conditional validation logic
+- Task: Create validation rule templates
+- Task: Build rule testing framework
+- Task: Add regex-based validators
 
-## Epic 3: Mapper Library Implementation (Weeks 5-6)
+**Story 2.3: CLI Tool Polish**
+- Task: Create comprehensive CLI commands
+- Task: Add batch validation mode
+- Task: Implement progress bars and spinners
+- Task: Add validation-only configuration
+- Task: Create verbose/quiet modes
+- Task: Build help documentation
+- Task: Add configuration file support
 
-### Sprint 3 (Week 5-6)
+**Deliverable**: Production-ready CLI validation tool that can audit existing data and identify what needs to be migrated.
 
-**Story 3.1: String & Validation Mappers**
-- Task: Implement all string transformation mappers
-- Task: Create validation mapper suite
-- Task: Add regex-based mappers
-- Task: Implement email/phone/postcode validators
-- Task: Create length and range validators
-- Task: Add custom validation support
-- Task: Write unit tests for each mapper
+```bash
+# Example CLI usage
+etl validate --source customers.csv --destination postgres://db --table customers
+etl validate --config validation-config.json --output report.csv
+```
 
-**Story 3.2: Type Conversion & Business Logic Mappers**
-- Task: Implement type conversion mappers
-- Task: Create date/time mappers with timezone support
-- Task: Add calculation mappers
-- Task: Implement currency conversion
-- Task: Create conditional mappers
-- Task: Create mapper documentation
+**Success Metrics**:
+- Can validate 1M records in < 5 minutes
+- Generates actionable CLI and file reports
+- 95% accuracy in identifying missing records
+- Zero false positives for required validations
 
-**Story 3.3: Aggregator Mapper Implementation**
-- Task: Implement max/min aggregation
-- Task: Create count with conditions
-- Task: Add sum/average calculations
-- Task: Implement grouped aggregations
-- Task: Create unique value finder
-- Task: Add percentile calculations
-- Task: Implement filter operations
-- Task: Create caching mechanism for results
-- Task: Add performance optimizations
-- Task: Write comprehensive tests
+---
 
-**Story 3.4: API & External Integration Mappers**
-- Task: Implement API hydrator with retry logic
-- Task: Create rate limiting system
-- Task: Add batch processing support
-- Task: Implement caching layer
-- Task: Create database lookup mapper
-- Task: Add authentication handling
-- Task: Create mock API for testing
+## Phase 2: Code-First ETL Engine (Weeks 3-5)
+**Goal**: Deliver a fully functional, JSON-configured ETL engine that can run complete migrations via CLI, focusing on the most commonly used mappers.
 
-**Story 3.5: ETL-Specific Mappers**
+### Week 3: ETL Core Engine
+**Sprint 3 - Transformation Foundation**
+
+**Story 3.1: ETL Engine Architecture**
+- Task: Extend validation engine to support transformations
+- Task: Implement Project → Stage → Chain → Mapper hierarchy
+- Task: Create execution engine with modes (test/preview/live)
+- Task: Build transaction management
+- Task: Implement rollback capability
+- Task: Create execution state management
+- Task: Add checkpoint system
+
+**Story 3.2: Data Source & Destination Implementation**
+- Task: Implement streaming data sources
+- Task: Create destination writers with ETL ID
+- Task: Build connection pooling
+- Task: Implement batch processing (1000 records/batch)
+- Task: Create resume capability from checkpoints
+- Task: Add parallel chain processing
+- Task: Implement memory management
+
+**Story 3.3: Essential Mapper Library**
+- Task: Implement string mappers (uppercase, lowercase, trim, titlecase)
+- Task: Create splitter and concatenate mappers
+- Task: Build type conversion mappers (string↔number, string↔date)
+- Task: Integrate validation mappers from Phase 1
+- Task: Create date formatter mapper
+- Task: Implement replace mapper
+- Task: Build default value mapper
+
+### Week 4: Advanced Mappers & Orchestration
+**Sprint 4 - Complex Transformations**
+
+**Story 4.1: Critical Business Mappers**
+- Task: Implement date filter mapper
+- Task: Build numeric filter mapper
+- Task: Create aggregator mapper (max, min, count, sum, avg)
 - Task: Implement ETL ID lookup mapper
-- Task: Create cross-reference mapper
-- Task: Add duplicate detection
-- Task: Implement merge mapper
-- Task: Create pivot transformation
-- Task: Add data quality mappers
+- Task: Build conditional mapper (if-then-else)
+- Task: Create regex replace mapper
+- Task: Implement duplicate detector
 
-## Epic 4: Execution Engine & Orchestration (Week 7)
+**Story 4.2: Stage Orchestration**
+- Task: Implement stage dependency resolution
+- Task: Build parallel chain execution within stages
+- Task: Create foreign key resolution via ETL IDs
+- Task: Implement stage-level transactions
+- Task: Build error aggregation and reporting
+- Task: Add execution progress tracking
+- Task: Create stage rollback mechanism
 
-### Sprint 4 (Week 7)
+**Story 4.3: Configuration & CLI**
+- Task: Create comprehensive JSON schema
+- Task: Build configuration validator
+- Task: Implement dry-run mode
+- Task: Create CLI execute command
+- Task: Build progress reporting
+- Task: Add execution logging
+- Task: Create configuration templates
 
-**Story 4.1: ETL Execution Engine**
-- Task: Implement project-level execution
-- Task: Create stage-based execution with dependencies
-- Task: Add parallel chain processing within stages
-- Task: Implement aggregator pre-processing phase
-- Task: Create execution modes (test/preview/live)
-- Task: Implement error aggregation
-- Task: Add execution state management
-- Task: Create execution logging
+### Week 5: Production Hardening
+**Sprint 5 - Production Readiness**
 
-**Story 4.2: Foreign Key Resolution**
-- Task: Implement ETL ID tracking system
-- Task: Create cross-reference resolution
-- Task: Add dependency validation
-- Task: Implement FK integrity checking
-- Task: Create orphan record detection
-- Task: Add circular reference detection
-- Task: Write integration tests
+**Story 5.1: Performance Optimization**
+- Task: Implement streaming optimizations
+- Task: Add result caching for aggregators
+- Task: Optimize mapper execution pipeline
+- Task: Implement connection pooling
+- Task: Add memory usage monitoring
+- Task: Create performance profiling mode
+- Task: Optimize large dataset handling
 
-**Story 4.3: Testing & Validation Framework**
-- Task: Create test data generator
-- Task: Implement preview mode with configurable limits
-- Task: Add validation reporting system
-- Task: Create performance benchmarks
-- Task: Test aggregator with large datasets
-- Task: Implement memory profiling
-- Task: Add regression testing
-- Task: Write end-to-end tests
+**Story 5.2: Error Handling & Recovery**
+- Task: Build comprehensive error handling
+- Task: Implement retry mechanisms (3 retries with exponential backoff)
+- Task: Create detailed error reporting with row numbers
+- Task: Build checkpoint/resume system
+- Task: Add partial success handling
+- Task: Implement detailed logging
+- Task: Create error recovery strategies
 
-## Epic 5: Visual Builder & UI (Week 8)
+**Story 5.3: CLI Enhancement**
+- Task: Create feature-rich CLI with subcommands
+- Task: Build configuration generator command
+- Task: Add migration template library
+- Task: Create debugging commands
+- Task: Implement verbose logging options
+- Task: Build execution history tracking
+- Task: Add configuration validation command
 
-### Sprint 5 (Week 8)
+**Deliverable**: Production-ready ETL engine usable via JSON configuration and CLI.
 
-**Story 5.1: React Application Setup**
-- Task: Setup React project with TypeScript
-- Task: Configure build tools (Vite/Webpack)
-- Task: Setup state management (Redux/Zustand)
-- Task: Configure routing
-- Task: Setup component library
-- Task: Create theme system
-- Task: Setup testing framework
+```bash
+# Example CLI usage
+etl run --config migration.json --mode test
+etl run --config migration.json --mode live --checkpoint enabled
+etl generate-config --source data.csv --destination postgres://db
+etl validate-config --config migration.json
+```
 
-**Story 5.2: Canvas Implementation**
+**Success Metrics**:
+- Process 1M records in < 10 minutes
+- Support 25+ essential mapper types
+- Handle complex multi-stage migrations
+- 99.9% data integrity
+- Full checkpoint/resume capability
+
+---
+
+## Phase 3: Visual Configuration UI (Weeks 6-8)
+**Goal**: Deliver an intuitive drag-and-drop interface that allows users to visually create configurations that can be exported to JSON and imported from existing JSON configurations.
+
+### Week 6: UI Foundation
+**Sprint 6 - Canvas Core**
+
+**Story 6.1: React Application Setup**
+- Task: Initialize React/TypeScript project with Vite
+- Task: Setup integration with Phase 2 engine
+- Task: Configure Redux/Zustand for state management
+- Task: Create project structure
+- Task: Setup build pipeline
+- Task: Configure testing environment
+- Task: Create component library structure
+
+**Story 6.2: Canvas Implementation**
 - Task: Integrate React Flow library
-- Task: Create custom node components
-- Task: Add aggregator node type
-- Task: Implement drag-and-drop from library
-- Task: Add connection validation
-- Task: Create auto-layout algorithm
-- Task: Implement zoom/pan controls
-- Task: Add minimap navigation
+- Task: Create source panel component
+- Task: Create destination panel component
+- Task: Build mapper node components
+- Task: Implement drag-and-drop from mapper library
+- Task: Create connection validation system
+- Task: Add canvas controls (zoom/pan/fit)
 
-**Story 5.3: Configuration UI**
-- Task: Create mapper configuration panels
-- Task: Add aggregator configuration UI
-- Task: Implement source/destination selectors
-- Task: Add real-time validation display
-- Task: Create test data upload interface
-- Task: Implement execution control panel
-- Task: Add environment variable management
-- Task: Create settings persistence
+**Story 6.3: Configuration Management**
+- Task: Create mapper library panel
+- Task: Build mapper configuration forms
+- Task: Implement JSON import functionality
+- Task: Create JSON export functionality
+- Task: Add project/stage/chain managers
+- Task: Build save/load to localStorage
+- Task: Create configuration validation UI
 
-**Story 5.4: Visualization & Reporting**
-- Task: Create execution progress display
-- Task: Add aggregation results viewer
-- Task: Implement error highlighting system
-- Task: Add data preview tables
-- Task: Create execution reports
-- Task: Implement export functionality
-- Task: Add performance metrics display
-- Task: Create audit trail viewer
+### Week 7: Advanced UI Features
+**Sprint 7 - Interactive Features**
 
-## Epic 6: Testing, Documentation & Deployment (Ongoing)
+**Story 7.1: Visual Feedback Systems**
+- Task: Implement real-time validation indicators
+- Task: Create execution visualization
+- Task: Build progress bars and status indicators
+- Task: Add error highlighting on nodes
+- Task: Create data flow animation
+- Task: Implement connection type checking
+- Task: Add validation result popups
 
-**Story 6.1: Comprehensive Testing**
-- Task: Create unit test suite (>80% coverage)
-- Task: Test aggregator with various data sizes
-- Task: Implement integration tests
-- Task: Add performance tests
-- Task: Create load tests (1M+ records)
-- Task: Implement E2E tests
-- Task: Add chaos testing
-- Task: Create test automation
+**Story 7.2: Advanced Canvas Features**
+- Task: Build auto-layout algorithm
+- Task: Create minimap navigation
+- Task: Implement multi-select operations
+- Task: Add copy/paste for chains
+- Task: Create undo/redo system (Ctrl+Z/Ctrl+Y)
+- Task: Build search/filter for nodes
+- Task: Implement keyboard shortcuts
 
-**Story 6.2: Documentation**
-- Task: Write API documentation
-- Task: Document aggregator mapper usage
-- Task: Create user guide
-- Task: Write mapper development guide
-- Task: Create video tutorials
-- Task: Write troubleshooting guide
-- Task: Create architecture documentation
-- Task: Add inline code documentation
+**Story 7.3: Testing & Preview Integration**
+- Task: Create test runner UI connected to CLI
+- Task: Build data preview panels
+- Task: Implement sample size selector
+- Task: Create before/after diff visualization
+- Task: Build validation results display
+- Task: Add execution log viewer
+- Task: Create error detail panels
 
-**Story 6.3: Deployment & DevOps**
-- Task: Create Docker containers
-- Task: Setup Kubernetes manifests
-- Task: Configure monitoring (Prometheus/Grafana)
-- Task: Setup logging (ELK stack)
-- Task: Create backup strategies
-- Task: Implement security scanning
-- Task: Setup automated deployments
+### Week 8: Polish & Integration
+**Sprint 8 - Production UI**
+
+**Story 8.1: Import/Export Excellence**
+- Task: Perfect JSON import from Phase 2 configs
+- Task: Ensure exported JSON runs identically in CLI
+- Task: Create configuration template library
+- Task: Build config version management
+- Task: Add configuration validation before export
+- Task: Create backup/restore functionality
+- Task: Implement config sharing via URL
+
+**Story 8.2: User Experience Polish**
+- Task: Implement comprehensive keyboard shortcuts
+- Task: Add tooltips for all controls
+- Task: Create interactive onboarding tutorial
+- Task: Build contextual help system
+- Task: Add accessibility features (ARIA labels)
+- Task: Implement dark/light theme
+- Task: Create responsive design for tablets
+
+**Story 8.3: Production Deployment**
+- Task: Create production build configuration
+- Task: Setup Docker container
+- Task: Configure environment variables
+- Task: Create user documentation
+- Task: Build configuration examples
+- Task: Implement error tracking
+- Task: Setup performance monitoring
+
+**Deliverable**: Complete visual ETL configuration system that seamlessly works with Phase 2's JSON/CLI system.
+
+```javascript
+// Example of import/export compatibility
+const config = await importFromJSON('phase2-config.json');
+// Visual editing in UI...
+const updatedConfig = canvas.exportToJSON();
+// updatedConfig runs identically in Phase 2 CLI
+```
+
+**Success Metrics**:
+- Users can create configurations visually in < 30 minutes
+- 100% compatibility with Phase 2 JSON format
+- Visual configurations execute identically to CLI
+- Support for all Phase 2 mapper types
+- < 100ms response time for all UI operations
+
+---
+
+## Continuous Throughout All Phases
+
+### Testing Strategy
+- **Phase 1**: 80% test coverage for validation logic
+- **Phase 2**: 90% test coverage for transformation engine
+- **Phase 3**: Component tests + E2E tests for critical workflows
+
+### Documentation Milestones
+- **Phase 1**: CLI documentation and validation rule guide
+- **Phase 2**: Configuration schema documentation and mapper reference
+- **Phase 3**: User guide with screenshots and video tutorials
+
+### Quality Gates
+Each sprint must pass before proceeding:
+- All tests passing (unit, integration)
+- Documentation updated
+- Code review completed
+- Performance benchmarks met
+- CLI help text updated (Phases 1-2)
+- UI responsive on 1080p screens (Phase 3)
+
+### Performance Benchmarks
+- **Phase 1**: Validate 200k records/minute
+- **Phase 2**: Transform 100k records/minute
+- **Phase 3**: Canvas handles 500+ nodes smoothly
+
+---
+
+## Future Phase: AI Integration (Week 9+)
+**Goal**: Add AI-powered configuration generation and optimization
+
+### Potential Features
+- Analyze source/destination and auto-generate configurations
+- Suggest optimal mapper chains based on data patterns
+- Detect anomalies and data quality issues
+- Auto-optimize stage dependencies
+- Generate transformation rules from examples
+- Natural language to configuration conversion
+
+### Implementation Approach
+- Integrate with Claude/GPT-4 APIs
+- Build prompt engineering system
+- Create feedback loop for improvements
+- Implement confidence scoring
+- Add human-in-the-loop validation
+
+---
+
+## Risk Mitigation
+
+### Technical Risks
+- **Risk**: Performance issues with large datasets
+- **Mitigation**: Implement streaming and chunking in Phase 2, week 3
+
+- **Risk**: Complex mapper interactions causing bugs
+- **Mitigation**: Extensive test coverage and isolated mapper design
+
+- **Risk**: UI/CLI configuration incompatibility
+- **Mitigation**: Shared JSON schema and validation from Phase 2
+
+### Timeline Risks
+- **Risk**: Scope creep in mapper development
+- **Mitigation**: Focus on 25 most-used mappers, add others post-launch
+
+- **Risk**: UI complexity overwhelming timeline
+- **Mitigation**: Start with basic canvas, enhance incrementally
+
+---
+
+## Success Criteria
+
+### Phase 1 Success
+- Validation tool in daily use
+- Identifies 95%+ of data issues
+- Reduces manual audit time by 80%
+
+### Phase 2 Success  
+- Successfully migrates production data
+- Zero data loss in migrations
+- 10x faster than manual migration
+
+### Phase 3 Success
+- Non-developers creating configurations
+- 50% reduction in configuration time
+- Zero training required for basic use
+
+---
+
+This phased approach ensures each release provides immediate, production-ready value while building toward the complete system. Each phase can stand alone but works better together, creating a powerful ETL ecosystem accessible to all users.
 
 ---
 
